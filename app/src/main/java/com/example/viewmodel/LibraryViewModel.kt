@@ -8,6 +8,7 @@ import com.example.data.AdaptationType
 import com.example.data.AiBookRepository
 import com.example.data.BiblioDesignTheme
 import com.example.data.Book
+import com.example.data.BookLookupRepository
 import com.example.data.BookSortOption
 import com.example.data.LibraryRepository
 import com.example.data.ReadingStatus
@@ -39,7 +40,8 @@ class LibraryViewModel(
     private val repository: LibraryRepository,
     private val aiRepository: AiBookRepository,
     private val themePreferences: ThemePreferences,
-    private val currentUserId: String
+    private val currentUserId: String,
+    private val bookLookupRepository: BookLookupRepository = BookLookupRepository()
 ) : ViewModel() {
 
     val booksState: StateFlow<UiState<List<Book>>> = repository.observeBooks(currentUserId)
@@ -107,6 +109,12 @@ class LibraryViewModel(
 
     private val _adaptationLookupLoading = MutableStateFlow(false)
     val adaptationLookupLoading: StateFlow<Boolean> = _adaptationLookupLoading.asStateFlow()
+
+    private val _barcodeLookupLoading = MutableStateFlow(false)
+    val barcodeLookupLoading: StateFlow<Boolean> = _barcodeLookupLoading.asStateFlow()
+
+    private val _barcodeLookupError = MutableStateFlow<String?>(null)
+    val barcodeLookupError: StateFlow<String?> = _barcodeLookupError.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -274,6 +282,48 @@ class LibraryViewModel(
                 _statusMessage.value = "AI detected: ${check.adaptationType.label}"
             }.onFailure { err ->
                 _statusMessage.value = err.localizedMessage ?: "AI adaptation check failed."
+            }
+        }
+    }
+
+    fun clearBarcodeLookupError() {
+        _barcodeLookupError.value = null
+    }
+
+    fun lookupBookByBarcode(
+        rawBarcode: String,
+        baseBook: Book? = null,
+        onPopulated: (Book) -> Unit
+    ) {
+        viewModelScope.launch {
+            _barcodeLookupLoading.value = true
+            _barcodeLookupError.value = null
+            val lookupResult = bookLookupRepository.lookupByBarcode(rawBarcode)
+            lookupResult.onSuccess { found ->
+                val adaptationCheck = if (found.title.isNotBlank()) {
+                    aiRepository.checkAdaptation(found.title, found.author).getOrNull()
+                } else {
+                    null
+                }
+                val populated = (baseBook ?: Book()).copy(
+                    title = found.title,
+                    author = found.author.ifBlank { baseBook?.author.orEmpty() },
+                    genre = found.genre.ifBlank { baseBook?.genre.orEmpty() },
+                    publicationYear = if (found.publicationYear > 0) found.publicationYear else (baseBook?.publicationYear ?: 0),
+                    totalPages = if (found.totalPages > 0) found.totalPages else (baseBook?.totalPages ?: 320),
+                    adaptationType = adaptationCheck?.adaptationType?.name
+                        ?: baseBook?.adaptationType
+                        ?: AdaptationType.NONE.name,
+                    adaptationDetails = adaptationCheck?.adaptationDetails?.ifBlank { baseBook?.adaptationDetails.orEmpty() }
+                        ?: baseBook?.adaptationDetails.orEmpty(),
+                    notes = baseBook?.notes?.ifBlank { found.notes } ?: found.notes
+                )
+                _barcodeLookupLoading.value = false
+                _statusMessage.value = "Loaded \"${found.title}\" (${found.source})."
+                onPopulated(populated)
+            }.onFailure { err ->
+                _barcodeLookupLoading.value = false
+                _barcodeLookupError.value = err.localizedMessage ?: "Could not find book for barcode $rawBarcode."
             }
         }
     }

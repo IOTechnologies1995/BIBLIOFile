@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -55,7 +56,9 @@ import com.example.ui.theme.LocalBiblioThemeSpec
 @Composable
 fun BookEditorScreen(
     existingBook: Book?,
+    prefilledDraft: Book? = null,
     isCheckingAdaptation: Boolean,
+    onScanBarcodeClick: () -> Unit,
     onLookupAdaptation: (title: String, author: String, onResult: (AdaptationCheckResult) -> Unit) -> Unit,
     onSave: (Book) -> Unit,
     onCancel: () -> Unit,
@@ -64,32 +67,35 @@ fun BookEditorScreen(
     BackHandler(onBack = onCancel)
 
     val spec = LocalBiblioThemeSpec.current
-    var title by remember(existingBook?.id) { mutableStateOf(existingBook?.title.orEmpty()) }
-    var author by remember(existingBook?.id) { mutableStateOf(existingBook?.author.orEmpty()) }
-    var genre by remember(existingBook?.id) { mutableStateOf(existingBook?.genre.orEmpty()) }
-    var yearText by remember(existingBook?.id) {
-        mutableStateOf(if ((existingBook?.publicationYear ?: 0) > 0) existingBook?.publicationYear.toString() else "")
+    val initialSource = prefilledDraft ?: existingBook
+    val stateKey = Pair(existingBook?.id, prefilledDraft)
+
+    var title by remember(stateKey) { mutableStateOf(initialSource?.title.orEmpty()) }
+    var author by remember(stateKey) { mutableStateOf(initialSource?.author.orEmpty()) }
+    var genre by remember(stateKey) { mutableStateOf(initialSource?.genre.orEmpty()) }
+    var yearText by remember(stateKey) {
+        mutableStateOf(if ((initialSource?.publicationYear ?: 0) > 0) initialSource?.publicationYear.toString() else "")
     }
-    var totalPagesText by remember(existingBook?.id) {
-        mutableStateOf((existingBook?.totalPages ?: 320).toString())
+    var totalPagesText by remember(stateKey) {
+        mutableStateOf((initialSource?.totalPages ?: 320).toString())
     }
-    var currentPageText by remember(existingBook?.id) {
-        mutableStateOf((existingBook?.currentPage ?: 0).toString())
+    var currentPageText by remember(stateKey) {
+        mutableStateOf((initialSource?.currentPage ?: 0).toString())
     }
-    var status by remember(existingBook?.id) {
-        mutableStateOf(existingBook?.readingStatusEnum() ?: ReadingStatus.WANT_TO_READ)
+    var status by remember(stateKey) {
+        mutableStateOf(initialSource?.readingStatusEnum() ?: ReadingStatus.WANT_TO_READ)
     }
-    var rating by remember(existingBook?.id) { mutableIntStateOf(existingBook?.rating ?: 0) }
-    var timesReadText by remember(existingBook?.id) {
-        mutableStateOf((existingBook?.timesRead ?: 0).toString())
+    var rating by remember(stateKey) { mutableIntStateOf(initialSource?.rating ?: 0) }
+    var timesReadText by remember(stateKey) {
+        mutableStateOf((initialSource?.timesRead ?: 0).toString())
     }
-    var adaptationType by remember(existingBook?.id) {
-        mutableStateOf(existingBook?.adaptationTypeEnum() ?: AdaptationType.NONE)
+    var adaptationType by remember(stateKey) {
+        mutableStateOf(initialSource?.adaptationTypeEnum() ?: AdaptationType.NONE)
     }
-    var adaptationDetails by remember(existingBook?.id) {
-        mutableStateOf(existingBook?.adaptationDetails.orEmpty())
+    var adaptationDetails by remember(stateKey) {
+        mutableStateOf(initialSource?.adaptationDetails.orEmpty())
     }
-    var notes by remember(existingBook?.id) { mutableStateOf(existingBook?.notes.orEmpty()) }
+    var notes by remember(stateKey) { mutableStateOf(initialSource?.notes.orEmpty()) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
     val fieldShape = RoundedCornerShape(spec.buttonCornerRadius)
@@ -135,6 +141,25 @@ fun BookEditorScreen(
                     text = validationError.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            // Quick UPC / ISBN Barcode Auto-Populate Card
+            BiblioSurfaceCard(
+                contentPadding = PaddingValues(14.dp),
+                highlightAccent = true
+            ) {
+                BiblioPrimaryButton(
+                    text = stringResource(R.string.scanner_scan_button),
+                    onClick = onScanBarcodeClick,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.QrCodeScanner,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    modifier = Modifier.testTag("editor_scan_upc_button")
                 )
             }
 

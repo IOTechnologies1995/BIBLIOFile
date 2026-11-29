@@ -44,6 +44,18 @@
     <string name="editor_save">Save to Library</string>
     <string name="editor_cancel">Cancel</string>
 
+    <!-- UPC / ISBN Barcode Scanner -->
+    <string name="scanner_title">Scan Book UPC / ISBN</string>
+    <string name="scanner_subtitle">Align the book\'s back-cover barcode inside the cyan frame to auto-populate book details.</string>
+    <string name="scanner_manual_hint">Or enter UPC / ISBN (e.g. 9780441172719)</string>
+    <string name="scanner_lookup_button">Look Up</string>
+    <string name="scanner_looking_up">Fetching book details &amp; adaptations...</string>
+    <string name="scanner_permission_title">Camera Access Needed</string>
+    <string name="scanner_permission_body">Allow camera access to scan book UPC and ISBN barcodes automatically, or enter a barcode manually below.</string>
+    <string name="scanner_grant_permission">Allow Camera</string>
+    <string name="scanner_scan_button">Scan UPC / ISBN Barcode</string>
+    <string name="scanner_toggle_torch">Toggle Flashlight</string>
+
     <!-- Discover AI -->
     <string name="discover_title">AI Recommendations</string>
     <string name="discover_subtitle">Personalized picks analyzed from your ratings, rereads, and library archive.</string>

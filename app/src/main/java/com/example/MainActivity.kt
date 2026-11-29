@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Palette
@@ -67,6 +68,7 @@ import com.example.data.configureAppCheck
 import com.example.data.signOutUser
 import com.example.ui.components.BiblioCanvasBackground
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.BarcodeScannerScreen
 import com.example.ui.screens.BookDetailScreen
 import com.example.ui.screens.BookEditorScreen
 import com.example.ui.screens.DiscoverScreen
@@ -109,7 +111,8 @@ private enum class MainTab(
 private sealed interface OverlayRoute {
     data object None : OverlayRoute
     data class Detail(val bookId: String) : OverlayRoute
-    data class Editor(val editingBookId: String?) : OverlayRoute
+    data class Editor(val editingBookId: String?, val prefilledDraft: Book? = null) : OverlayRoute
+    data class Scanner(val returnToEditorBookId: String?) : OverlayRoute
 }
 
 @Composable
@@ -201,6 +204,8 @@ private fun AuthenticatedBiblioShell(
     val filterState by libraryViewModel.filterState.collectAsStateWithLifecycle()
     val libraryMessage by libraryViewModel.statusMessage.collectAsStateWithLifecycle()
     val isCheckingAdaptation by libraryViewModel.adaptationLookupLoading.collectAsStateWithLifecycle()
+    val isLookingUpBarcode by libraryViewModel.barcodeLookupLoading.collectAsStateWithLifecycle()
+    val barcodeLookupError by libraryViewModel.barcodeLookupError.collectAsStateWithLifecycle()
 
     val recommendationsState by discoverViewModel.recommendationsState.collectAsStateWithLifecycle()
     val moodPrompt by discoverViewModel.moodPrompt.collectAsStateWithLifecycle()
@@ -275,6 +280,21 @@ private fun AuthenticatedBiblioShell(
                                     )
                                 },
                                 actions = {
+                                    if (activeTab == MainTab.LIBRARY) {
+                                        IconButton(
+                                            onClick = {
+                                                libraryViewModel.clearBarcodeLookupError()
+                                                overlayRoute = OverlayRoute.Scanner(returnToEditorBookId = null)
+                                            },
+                                            modifier = Modifier.testTag("top_bar_scan_upc_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.QrCodeScanner,
+                                                contentDescription = stringResource(R.string.scanner_title),
+                                                tint = spec.cyanAccent
+                                            )
+                                        }
+                                    }
                                     IconButton(
                                         onClick = {
                                             val themes = BiblioDesignTheme.entries
@@ -377,7 +397,12 @@ private fun AuthenticatedBiblioShell(
                             val editingBook = route.editingBookId?.let { id -> allBooks.firstOrNull { it.id == id } }
                             BookEditorScreen(
                                 existingBook = editingBook,
+                                prefilledDraft = route.prefilledDraft,
                                 isCheckingAdaptation = isCheckingAdaptation,
+                                onScanBarcodeClick = {
+                                    libraryViewModel.clearBarcodeLookupError()
+                                    overlayRoute = OverlayRoute.Scanner(returnToEditorBookId = route.editingBookId)
+                                },
                                 onLookupAdaptation = { title, author, onResult ->
                                     libraryViewModel.lookupAdaptationForEditor(title, author, onResult)
                                 },
@@ -393,6 +418,35 @@ private fun AuthenticatedBiblioShell(
                                 onCancel = {
                                     overlayRoute = if (editingBook != null) {
                                         OverlayRoute.Detail(editingBook.id)
+                                    } else {
+                                        OverlayRoute.None
+                                    }
+                                },
+                                modifier = Modifier.padding(innerPadding)
+                            )
+                        }
+
+                        is OverlayRoute.Scanner -> {
+                            val baseBook = route.returnToEditorBookId?.let { id -> allBooks.firstOrNull { it.id == id } }
+                            BarcodeScannerScreen(
+                                isLookingUp = isLookingUpBarcode,
+                                lookupError = barcodeLookupError,
+                                onClearError = libraryViewModel::clearBarcodeLookupError,
+                                onBarcodeSubmitted = { code ->
+                                    libraryViewModel.lookupBookByBarcode(
+                                        rawBarcode = code,
+                                        baseBook = baseBook
+                                    ) { populated ->
+                                        overlayRoute = OverlayRoute.Editor(
+                                            editingBookId = route.returnToEditorBookId,
+                                            prefilledDraft = populated
+                                        )
+                                    }
+                                },
+                                onBack = {
+                                    libraryViewModel.clearBarcodeLookupError()
+                                    overlayRoute = if (route.returnToEditorBookId != null) {
+                                        OverlayRoute.Editor(editingBookId = route.returnToEditorBookId)
                                     } else {
                                         OverlayRoute.None
                                     }
