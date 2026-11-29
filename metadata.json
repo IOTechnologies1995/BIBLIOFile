@@ -1,0 +1,6 @@
+{
+  "name": "BIBLIOFile",
+  "description": "Personal library catalog, reading progress tracker, ratings, reread counter, film & TV adaptation tracker, and personalized AI book recommendations with 5 switchable UI themes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

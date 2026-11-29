@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId == userId &&
+             isValidId(data.userId) &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 80 &&
+             data.designTheme is string &&
+             data.designTheme in ['CYBER', 'FRUTIGER_AERO', 'MINIMALIST', 'RETRO', 'MATERIAL'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidBook(data, userId) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId == userId &&
+             isValidId(data.userId) &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 200 &&
+             data.author is string &&
+             data.author.size() >= 1 &&
+             data.author.size() <= 150 &&
+             data.genre is string &&
+             data.genre.size() <= 80 &&
+             data.publicationYear is int &&
+             data.publicationYear >= 0 &&
+             data.publicationYear <= 2100 &&
+             data.totalPages is int &&
+             data.totalPages >= 1 &&
+             data.totalPages <= 20000 &&
+             data.currentPage is int &&
+             data.currentPage >= 0 &&
+             data.currentPage <= data.totalPages &&
+             data.status is string &&
+             data.status in ['WANT_TO_READ', 'READING', 'COMPLETED', 'ON_HOLD'] &&
+             data.rating is int &&
+             data.rating >= 0 &&
+             data.rating <= 5 &&
+             data.timesRead is int &&
+             data.timesRead >= 0 &&
+             data.timesRead <= 999 &&
+             data.adaptationType is string &&
+             data.adaptationType in ['NONE', 'FILM', 'TV', 'BOTH'] &&
+             data.adaptationDetails is string &&
+             data.adaptationDetails.size() <= 400 &&
+             data.notes is string &&
+             data.notes.size() <= 2000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'designTheme', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'designTheme', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Switch UI design theme
+                         incoming().diff(existing()).affectedKeys().hasOnly(['designTheme', 'updatedAt']) ||
+                         // Action: Update display profile & theme
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'designTheme', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Subcollection: /users/{userId}/books/{bookId} ---
+      match /books/{bookId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(bookId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(bookId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'author', 'genre', 'publicationYear',
+                           'totalPages', 'currentPage', 'status', 'rating', 'timesRead',
+                           'adaptationType', 'adaptationDetails', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'author', 'genre', 'publicationYear',
+                           'totalPages', 'currentPage', 'status', 'rating', 'timesRead',
+                           'adaptationType', 'adaptationDetails', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidBook(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(bookId) &&
+                         isValidBook(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Track reading progress, status, or reread count
+                           incoming().diff(existing()).affectedKeys().hasOnly(['currentPage', 'status', 'timesRead', 'updatedAt']) ||
+                           // Action: Rate book (1-5 stars or unrated 0)
+                           incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'updatedAt']) ||
+                           // Action: Update film/TV adaptation metadata
+                           incoming().diff(existing()).affectedKeys().hasOnly(['adaptationType', 'adaptationDetails', 'updatedAt']) ||
+                           // Action: Edit book catalog dossier fields
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'author', 'genre', 'publicationYear',
+                             'totalPages', 'currentPage', 'status', 'rating', 'timesRead',
+                             'adaptationType', 'adaptationDetails', 'notes', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(bookId);
+      }
+    }
+  }
+}

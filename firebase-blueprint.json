@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated reader profile and synced BIBLIOFile UI design theme preference.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the profile header (1-80 chars)."
+        },
+        "designTheme": {
+          "type": "string",
+          "enum": ["CYBER", "FRUTIGER_AERO", "MINIMALIST", "RETRO", "MATERIAL"],
+          "description": "Selected BIBLIOFile UI design scheme."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() upon creation; immutable."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every write."
+        }
+      },
+      "required": ["userId", "displayName", "designTheme", "createdAt", "updatedAt"]
+    },
+    "Book": {
+      "title": "Book",
+      "description": "A cataloged volume in a user's personal BIBLIOFile library with progress, rating, reread counter, and screen adaptation status.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching parent userId path wildcard; immutable."
+        },
+        "title": {
+          "type": "string",
+          "description": "Book title (1-200 chars)."
+        },
+        "author": {
+          "type": "string",
+          "description": "Author name (1-150 chars)."
+        },
+        "genre": {
+          "type": "string",
+          "description": "Genre or shelf category (0-80 chars)."
+        },
+        "publicationYear": {
+          "type": "integer",
+          "description": "Publication year (0 if unknown, otherwise up to 2100)."
+        },
+        "totalPages": {
+          "type": "integer",
+          "description": "Total page count (1-20000)."
+        },
+        "currentPage": {
+          "type": "integer",
+          "description": "Current reading progress page (0..totalPages)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["WANT_TO_READ", "READING", "COMPLETED", "ON_HOLD"],
+          "description": "Current reading lifecycle state."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Personal rating from 1 to 5, or 0 if unrated."
+        },
+        "timesRead": {
+          "type": "integer",
+          "description": "Number of completed reads of this book (0-999)."
+        },
+        "adaptationType": {
+          "type": "string",
+          "enum": ["NONE", "FILM", "TV", "BOTH"],
+          "description": "Whether the book has a film and/or TV adaptation."
+        },
+        "adaptationDetails": {
+          "type": "string",
+          "description": "Summary of known film/TV adaptations (0-400 chars)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Personal archival notes or review commentary (0-2000 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() upon creation; immutable."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on every write."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "author",
+        "genre",
+        "publicationYear",
+        "totalPages",
+        "currentPage",
+        "status",
+        "rating",
+        "timesRead",
+        "adaptationType",
+        "adaptationDetails",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Per-user reader profile and synced theme preference."
+    },
+    "/users/{userId}/books/{bookId}": {
+      "schema": {
+        "$ref": "#/entities/Book"
+      },
+      "description": "Per-user cataloged books with reading progress, rating, reread count, and film/TV adaptation metadata."
+    }
+  }
+}

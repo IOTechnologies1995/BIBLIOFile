@@ -1,0 +1,61 @@
+<resources>
+    <string name="app_name">BIBLIOFile</string>
+    <string name="app_tagline">Archival Book Catalog &amp; Screen Adaptation Tracker</string>
+
+    <!-- Auth -->
+    <string name="auth_welcome_title">BIBLIOFile</string>
+    <string name="auth_welcome_subtitle">Catalog your personal library, track reading progress and rereads, verify film &amp; TV adaptations, and unlock AI reading recommendations.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_signing_in">Authenticating...</string>
+    <string name="auth_sign_out">Sign Out</string>
+
+    <!-- Navigation -->
+    <string name="nav_library">Library</string>
+    <string name="nav_discover">Discover AI</string>
+    <string name="nav_themes">Themes</string>
+
+    <!-- Library -->
+    <string name="library_search_hint">Search title, author, genre...</string>
+    <string name="library_add_book">Add Book</string>
+    <string name="library_empty_title">Your Archive Is Empty</string>
+    <string name="library_empty_subtitle">Catalog your first book to track pages, 1–5 star ratings, reread counts, and film or TV adaptations.</string>
+    <string name="library_filter_all">All</string>
+    <string name="library_filter_adapted">Adapted Only</string>
+    <string name="library_stat_books">Books</string>
+    <string name="library_stat_finished">Completed</string>
+    <string name="library_stat_rereads">Total Reads</string>
+    <string name="library_stat_adapted">Adapted</string>
+
+    <!-- Book Detail & Editor -->
+    <string name="detail_back">Back to Library</string>
+    <string name="detail_edit">Edit Dossier</string>
+    <string name="detail_delete">Delete Book</string>
+    <string name="detail_delete_confirm_title">Remove from Archive?</string>
+    <string name="detail_delete_confirm_body">This permanently removes \"%1$s\" from your cloud library.</string>
+    <string name="detail_progress_title">Reading Progress</string>
+    <string name="detail_rating_title">Personal Rating (1–5)</string>
+    <string name="detail_reread_title">Times Read</string>
+    <string name="detail_log_reread">Log Reread</string>
+    <string name="detail_adaptation_title">Film &amp; TV Adaptation</string>
+    <string name="detail_verify_adaptation_ai">Check Adaptation with AI</string>
+    <string name="detail_notes_title">Archival Notes</string>
+    <string name="editor_new_title">Catalog New Book</string>
+    <string name="editor_edit_title">Edit Book Dossier</string>
+    <string name="editor_save">Save to Library</string>
+    <string name="editor_cancel">Cancel</string>
+
+    <!-- Discover AI -->
+    <string name="discover_title">AI Recommendations</string>
+    <string name="discover_subtitle">Personalized picks analyzed from your ratings, rereads, and library archive.</string>
+    <string name="discover_prompt_hint">Optional mood, theme, or author vibe...</string>
+    <string name="discover_generate">Generate Recommendations</string>
+    <string name="discover_generating">Analyzing Your Library...</string>
+    <string name="discover_add_to_library">Add to Library</string>
+    <string name="discover_added">In Library</string>
+
+    <!-- Themes & Profile -->
+    <string name="themes_title">Design Schemes</string>
+    <string name="themes_subtitle">Switch BIBLIOFile between 5 distinct Cyan, Grey, White &amp; Black interface aesthetics.</string>
+    <string name="profile_account_title">Reader Account</string>
+    <string name="profile_insights_title">Archive Telemetry</string>
+</resources>
