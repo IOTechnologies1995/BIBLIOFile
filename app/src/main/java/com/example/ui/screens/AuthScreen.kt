@@ -74,9 +74,10 @@ fun AuthScreen(
 
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var autoSignInJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     LaunchedEffect(Unit) {
-        attemptAutoSignIn(
+        autoSignInJob = attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
             onAuthSuccess = onAuthSuccess,
@@ -194,6 +195,8 @@ fun AuthScreen(
                         },
                         enabled = !isLoading,
                         onClick = {
+                            autoSignInJob?.cancel()
+                            autoSignInJob = null
                             isLoading = true
                             errorMessage = null
                             onGoogleSignInClicked(
@@ -210,6 +213,7 @@ fun AuthScreen(
                                 scope = scope,
                                 onAuthCancelled = {
                                     isLoading = false
+                                    errorMessage = "Sign-in was cancelled. Please select a Google account to continue."
                                 }
                             )
                         },
